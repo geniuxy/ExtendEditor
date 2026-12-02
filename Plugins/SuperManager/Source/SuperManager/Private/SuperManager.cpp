@@ -3,6 +3,9 @@
 #include "SuperManager.h"
 
 #include "ContentBrowserModule.h"
+#include "EditorAssetLibrary.h"
+#include "ObjectTools.h"
+#include "SMDebugHelper.h"
 #include "Framework/MultiBox/MultiBoxExtender.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
 
@@ -29,13 +32,13 @@ void FSuperManagerModule::InitCBMenuExtension()
 
 	FContentBrowserMenuExtender_SelectedPaths CustomCBMenuDelegate;
 	ContextMenuExtenders.Add(FContentBrowserMenuExtender_SelectedPaths::CreateRaw(
-		this, &FSuperManagerModule::CustomCBMenuExtender)
+			this, &FSuperManagerModule::CustomCBMenuExtender)
 	);
 }
 
 TSharedRef<FExtender> FSuperManagerModule::CustomCBMenuExtender(const TArray<FString>& SelectedPaths)
 {
-	TSharedRef<FExtender> MenuExtender (new FExtender());
+	TSharedRef<FExtender> MenuExtender(new FExtender());
 
 	if (SelectedPaths.Num() > 0)
 	{
@@ -45,8 +48,10 @@ TSharedRef<FExtender> FSuperManagerModule::CustomCBMenuExtender(const TArray<FSt
 			TSharedPtr<FUICommandList>(),
 			FMenuExtensionDelegate::CreateRaw(this, &FSuperManagerModule::AddCBMenuEntry)
 		);
+
+		FolderPathsSelected = SelectedPaths;
 	}
-	
+
 	return MenuExtender;
 }
 
@@ -62,7 +67,52 @@ void FSuperManagerModule::AddCBMenuEntry(FMenuBuilder& MenuBuilder)
 
 void FSuperManagerModule::OnDeleteUnusedAssetButtonClicked()
 {
-	
+	if (FolderPathsSelected.Num() > 1)
+	{
+		SMDebug::ShowMsgDialog(EAppMsgType::Ok, TEXT("只能对一个文件夹进行该操作"));
+		return;
+	}
+
+	TArray<FString> AssetsPathNames = UEditorAssetLibrary::ListAssets(FolderPathsSelected[0]);
+	if (AssetsPathNames.Num() == 0)
+	{
+		SMDebug::ShowMsgDialog(EAppMsgType::Ok, TEXT("文件夹下没有Assets"));
+		return;
+	}
+
+	EAppReturnType::Type ConfirmResult = SMDebug::ShowMsgDialog(
+		EAppMsgType::YesNo,
+		FString::Printf(TEXT("总共发现%d个文件，你要继续处理吗？"), AssetsPathNames.Num())
+	);
+	if (ConfirmResult == EAppReturnType::No) return;
+
+	TArray<FAssetData> UnusedAssetsDataArray;
+	for (const FString& AssetPathName : AssetsPathNames)
+	{
+		// Don't touch root folder
+		if (AssetPathName.Contains(TEXT("Developers")) || AssetPathName.Contains(TEXT("Collections")))
+		{
+			continue;
+		}
+
+		if (!UEditorAssetLibrary::DoesAssetExist(AssetPathName)) continue;
+
+		TArray<FString> AssetReferences = UEditorAssetLibrary::FindPackageReferencersForAsset(AssetPathName);
+		if (AssetReferences.Num() == 0)
+		{
+			const FAssetData UnusedAssetData = UEditorAssetLibrary::FindAssetData(AssetPathName);
+			UnusedAssetsDataArray.Add(UnusedAssetData);
+		}
+	}
+
+	if (UnusedAssetsDataArray.Num() > 0)
+	{
+		ObjectTools::DeleteAssets(UnusedAssetsDataArray);
+	}
+	else
+	{
+		SMDebug::ShowMsgDialog(EAppMsgType::Ok, TEXT("选中的文件目录下，没有发现未使用的Assets"));
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

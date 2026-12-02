@@ -3,8 +3,6 @@
 
 #include "AssetActions/QuickAssetAction.h"
 
-#include "Engine/Engine.h"
-#include "Misc/MessageDialog.h"
 #include "SMDebugHelper.h"
 #include "EditorUtilityLibrary.h"
 #include "EditorAssetLibrary.h"

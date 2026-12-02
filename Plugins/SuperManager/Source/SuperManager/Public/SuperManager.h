@@ -19,6 +19,8 @@ public:
 private:
 	void InitCBMenuExtension();
 
+	TArray<FString> FolderPathsSelected;
+
 	TSharedRef<FExtender> CustomCBMenuExtender(const TArray<FString>& SelectedPaths);
 	void AddCBMenuEntry(FMenuBuilder& MenuBuilder);
 	void OnDeleteUnusedAssetButtonClicked();
