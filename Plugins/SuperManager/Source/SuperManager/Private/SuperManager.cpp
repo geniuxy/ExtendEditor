@@ -111,7 +111,7 @@ void FSuperManagerModule::OnDeleteUnusedAssetButtonClicked()
 	}
 	else
 	{
-		SMDebug::ShowMsgDialog(EAppMsgType::Ok, TEXT("选中的文件目录下，没有发现未使用的Assets"));
+		SMDebug::ShowMsgDialog(EAppMsgType::Ok, TEXT("选中的文件目录下，没有发现未使用的Assets"), TEXT("Tips"));
 	}
 }
 
